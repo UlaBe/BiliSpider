@@ -80,14 +80,14 @@ def test_client_get_video_info_returns_typed_result(
     assert info is not None
     assert isinstance(info, VideoInfo)
     assert info.title == "测试视频"
-    assert info.url.endswith("BV1TEST")
+    assert info.url.endswith("BV1TEST/")
 
 
 def test_client_normalize_url() -> None:
     client = BiliSpiderClient()
     assert (
         client.normalize_url("https://www.bilibili.com/video/BV1xxx?p=1")
-        == "https://www.bilibili.com/video/BV1xxx"
+        == "https://www.bilibili.com/video/BV1xxx/"
     )
 
 

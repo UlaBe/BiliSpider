@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import re
 from pathlib import Path
 
 import aa
@@ -71,7 +70,11 @@ class BiliSpiderClient:
     @staticmethod
     def normalize_url(url: str) -> str:
         """去除查询参数，得到标准视频页 URL。"""
-        return url.strip().split("?")[0]
+        clean = url.strip().split("?")[0]
+        # B 站视频页需带末尾斜杠，否则返回的页面不含 window.__playinfo__ 数据
+        if not clean.endswith("/"):
+            clean += "/"
+        return clean
 
     @staticmethod
     def normalize_media_id(raw_value: str | int) -> int:
@@ -323,11 +326,9 @@ class BiliSpiderClient:
     @staticmethod
     def _guess_merged_path(video_file: str) -> str | None:
         """根据 utils.combine_video_audio 的输出规则推断合并文件路径。"""
-        stem = Path(video_file).stem
-        folder_title = stem[5:] if stem.startswith("video") else stem[6:]
-        folder_title = re.sub(r"^_", "", folder_title)
-        output_name = stem[5:] if stem.startswith("video_") else stem[6:]
-        candidate = Path("output") / folder_title / output_name
+        filename = Path(video_file).name
+        suffix = filename[5:] if filename.startswith("video") else filename[6:]
+        candidate = Path("output") / Path(suffix).stem / suffix
         return str(candidate) if candidate.exists() else None
 
     # ------------------------------------------------------------------

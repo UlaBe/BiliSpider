@@ -6,7 +6,8 @@ import re
 # 导入json模块
 import json
 import os
-from moviepy.editor import VideoFileClip, AudioFileClip
+import shutil
+import subprocess
 # TODO 记得更改你要的url和你自己的cookie
 
 # url = 'https://www.bilibili.com/video/BV1pqwFevEQ4/?spm_id_from=333.1007.tianma.2-1-4.click&vd_source=7a2f28e4c4e2323cd101244406ef339b'
@@ -62,34 +63,45 @@ def get_video_audio(url):
     title_list = ['video' + title + '.mp4', 'video' + title + '.mp3']
     return title_list
 
-def combine_video_audio(title_list):
+def _ffmpeg_binary() -> str:
+    """优先使用系统 ffmpeg，否则回退到 imageio_ffmpeg 自带的静态二进制。"""
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg:
+        return ffmpeg
+    try:
+        import imageio_ffmpeg
 
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return "ffmpeg"
+
+
+def combine_video_audio(title_list):
     video_path = os.path.join(os.getcwd(), title_list[0])
     audio_path = os.path.join(os.getcwd(), title_list[1])
 
-    video_clip = VideoFileClip(video_path)
-    audio_clip = AudioFileClip(audio_path)
-
-    # 将音频添加到视频中
-    final_clip = video_clip.set_audio(audio_clip)
-    folder_title =title_list[0].split(".")[0][5:]
-    save_dir = rf'./output/{folder_title}'
+    folder_title = title_list[0].split(".")[0][5:]
+    save_dir = rf"./output/{folder_title}"
     os.makedirs(save_dir, exist_ok=True)
 
-
-    # 保存合并后的文件
+    # 保存合并后的文件（ffmpeg 流复制，速度快且无需重编码，也无需 moviepy）
     final_output_path = os.path.join(save_dir, title_list[0][5:])
-    final_clip.write_videofile(final_output_path, codec='libx264')
-
-    # 释放资源
-    video_clip.close()
-    audio_clip.close()
-    final_clip.close()
+    cmd = [
+        _ffmpeg_binary(),
+        "-y",
+        "-i", video_path,
+        "-i", audio_path,
+        "-c:v", "copy",
+        "-c:a", "copy",
+        "-shortest",
+        final_output_path,
+    ]
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(f"ffmpeg 合并失败: {result.stderr[-500:]}")
 
     mp4_direction_path = os.path.join(save_dir, title_list[0])
     mp3_direction_path = os.path.join(save_dir, title_list[1])
-
-
     os.rename(video_path, mp4_direction_path)
     os.rename(audio_path, mp3_direction_path)
 

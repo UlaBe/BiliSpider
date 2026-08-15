@@ -130,10 +130,13 @@ def get_video_info(url, cookie=None):
     html = response.text
 
     # 解析数据: 提取视频标题
-    title = re.findall('"title":"(.*?)"', html)
+    title = None
+    title_tags = re.findall(r"<title[^>]*>(.*?)</title>", html)
+    if title_tags:
+        title = title_tags[0].replace("_哔哩哔哩_bilibili", "").strip()
     if not title:
-        title = re.findall('title="(.*?)"', html)
-    title = title[0].replace('\\', '') if title else "未知标题"
+        title_matches = re.findall('"title":"(.*?)"', html)
+        title = title_matches[0].replace("\\", "") if title_matches else "未知标题"
     print(f"视频标题: {title}")
 
     # 提取高清封面图片 - 多种方式尝试
